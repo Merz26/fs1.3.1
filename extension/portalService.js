@@ -188,17 +188,46 @@ export async function getActiveSemesterInfo(token) {
     throw new Error(json.message || 'Không tìm thấy dữ liệu học kỳ');
   }
 
-  const currentHk = semData.hoc_ky_theo_ngay_hien_tai || semData.hoc_ky || 20261;
-  const list = Array.isArray(semData.ds_hoc_ky) ? semData.ds_hoc_ky : (Array.isArray(semData.list_hoc_ky) ? semData.list_hoc_ky : []);
-  
-  let found = list.find(hk => hk.hoc_ky === currentHk);
+  const rawList = Array.isArray(semData.ds_hoc_ky)
+    ? semData.ds_hoc_ky
+    : (Array.isArray(semData.list_hoc_ky) ? semData.list_hoc_ky : []);
+
+  const list = rawList
+    .filter(Boolean)
+    .map(hk => ({
+      ...hk,
+      hoc_ky: hk.hoc_ky ?? hk.ma_hoc_ky,
+      ten_hoc_ky: hk.ten_hoc_ky || `Học kỳ ${hk.hoc_ky ?? hk.ma_hoc_ky ?? ''}`.trim(),
+      ngay_bat_dau_hk: hk.ngay_bat_dau_hk || hk.ngay_bat_dau || '',
+      ngay_ket_thuc_hk: hk.ngay_ket_thuc_hk || hk.ngay_ket_thuc || '',
+      nam_hoc: hk.nam_hoc || ''
+    }))
+    .filter(hk => hk.hoc_ky !== undefined && hk.hoc_ky !== null && String(hk.hoc_ky).trim() !== '');
+
+  const currentHk = semData.hoc_ky_theo_ngay_hien_tai || semData.hoc_ky || list[0]?.hoc_ky || 20261;
+
+  let found = list.find(hk => String(hk.hoc_ky) === String(currentHk));
   if (!found && list.length > 0) {
     found = list[0];
   }
+  const activeHk = found?.hoc_ky ?? currentHk ?? 20261;
   return {
-    hoc_ky: currentHk || found?.hoc_ky || 20261,
-    ten_hoc_ky: found?.ten_hoc_ky || `Học kỳ ${currentHk || 20261}`,
-    list
+    hoc_ky: activeHk,
+    current_hoc_ky: currentHk || activeHk,
+    ten_hoc_ky: found?.ten_hoc_ky || `Học kỳ ${activeHk}`,
+    ngay_bat_dau_hk: found?.ngay_bat_dau_hk || '',
+    ngay_ket_thuc_hk: found?.ngay_ket_thuc_hk || '',
+    list,
+    source: 'portal'
+  };
+}
+
+export async function getSemesterList(token) {
+  const info = await getActiveSemesterInfo(token);
+  return {
+    currentHocKy: info.current_hoc_ky,
+    activeSemester: info,
+    list: info.list || []
   };
 }
 
@@ -242,61 +271,187 @@ export async function getSchedule(token, hoc_ky) {
 }
 
 /**
- * Generates a realistic FTU semester schedule spanning 20 academic weeks.
- * Used for development previews and offline fallback when student credentials aren't configured yet.
+ * Generates a realistic multi-year FTU semester list matching the qldt ds_hoc_ky schema.
+ * Used only as offline/preview fallback when portal credentials are not yet configured.
  */
-export function generateDefaultFtuSchedule() {
-  const weeks = [];
-  const baseStart = new Date(2026, 8, 7); // Monday, September 7, 2026
-
-  const standardScheduleTemplate = [
+export function generateDefaultSemesterList() {
+  return [
     {
-      ma_mon: 'ESP341',
-      ten_mon: 'Tiếng Anh thương mại 1',
-      ma_lop: 'ESP341.1_LT',
-      ten_lop: 'K62.KDQT',
-      ma_phong: 'B301',
-      ten_giang_vien: 'ThS. Nguyễn Thu Hằng',
-      dayOfWeekOffset: 0, // Thứ 2
-      tiet_bat_dau: 1,
-      so_tiet: 3
+      hoc_ky: 20261,
+      ten_hoc_ky: 'Học kỳ 1 - Năm học 2026 - 2027',
+      ngay_bat_dau_hk: '07/09/2026',
+      ngay_ket_thuc_hk: '24/01/2027'
     },
     {
-      ma_mon: 'TMA408',
-      ten_mon: 'Thanh toán Quốc tế',
-      ma_lop: 'TMA408.2_LT',
-      ten_lop: 'K62.TCDN',
-      ma_phong: 'B205',
-      ten_giang_vien: 'PGS.TS Trần Thị Phương',
-      dayOfWeekOffset: 2, // Thứ 4
-      tiet_bat_dau: 7,
-      so_tiet: 3
+      hoc_ky: 20253,
+      ten_hoc_ky: 'Học kỳ 3 (Hè) - Năm học 2025 - 2026',
+      ngay_bat_dau_hk: '29/06/2026',
+      ngay_ket_thuc_hk: '16/08/2026'
     },
     {
-      ma_mon: 'KTE306',
-      ten_mon: 'Kinh tế lượng',
-      ma_lop: 'KTE306.4_LT',
-      ten_lop: 'K62.KTQT',
-      ma_phong: 'A204',
-      ten_giang_vien: 'TS. Lê Hoàng Phúc',
-      dayOfWeekOffset: 3, // Thứ 5
-      tiet_bat_dau: 4,
-      so_tiet: 3
+      hoc_ky: 20252,
+      ten_hoc_ky: 'Học kỳ 2 - Năm học 2025 - 2026',
+      ngay_bat_dau_hk: '19/01/2026',
+      ngay_ket_thuc_hk: '07/06/2026'
     },
     {
-      ma_mon: 'MKT401',
-      ten_mon: 'Marketing Quốc tế',
-      ma_lop: 'MKT401.1_LT',
-      ten_lop: 'K62.KDQT',
-      ma_phong: 'B102',
-      ten_giang_vien: 'ThS. Phạm Thu Trang',
-      dayOfWeekOffset: 4, // Thứ 6
-      tiet_bat_dau: 1,
-      so_tiet: 3
+      hoc_ky: 20251,
+      ten_hoc_ky: 'Học kỳ 1 - Năm học 2025 - 2026',
+      ngay_bat_dau_hk: '08/09/2025',
+      ngay_ket_thuc_hk: '11/01/2026'
+    },
+    {
+      hoc_ky: 20242,
+      ten_hoc_ky: 'Học kỳ 2 - Năm học 2024 - 2025',
+      ngay_bat_dau_hk: '13/01/2025',
+      ngay_ket_thuc_hk: '01/06/2025'
+    },
+    {
+      hoc_ky: 20241,
+      ten_hoc_ky: 'Học kỳ 1 - Năm học 2024 - 2025',
+      ngay_bat_dau_hk: '09/09/2024',
+      ngay_ket_thuc_hk: '12/01/2025'
     }
   ];
+}
 
-  for (let w = 0; w < 20; w++) {
+/**
+ * Generates a realistic FTU semester schedule spanning academic weeks.
+ * Used for development previews and offline fallback when student credentials aren't configured yet.
+ */
+export function generateDefaultFtuSchedule(hocKy = 20261) {
+  const codeNum = Number(hocKy) || 20261;
+  const year = Math.floor(codeNum / 10) || 2026;
+  const term = codeNum % 10 || 1;
+
+  // Approximate Monday start date and week count for term 1 / 2 / 3
+  let baseStart;
+  let totalWeeks = 20;
+  if (term === 1) {
+    baseStart = new Date(year, 8, 7); // Early September
+  } else if (term === 2) {
+    baseStart = new Date(year + 1, 0, 19); // Mid January
+  } else {
+    baseStart = new Date(year + 1, 5, 29); // Late June (Summer)
+    totalWeeks = 7;
+  }
+  // Align baseStart to Monday
+  const day = baseStart.getDay();
+  const diffToMon = day === 0 ? -6 : 1 - day;
+  baseStart.setDate(baseStart.getDate() + diffToMon);
+
+  const courseSets = {
+    1: [
+      {
+        ma_mon: 'ESP341',
+        ten_mon: 'Tiếng Anh thương mại 1',
+        ma_lop: 'ESP341.1_LT',
+        ten_lop: 'K62.KDQT',
+        ma_phong: 'B301',
+        ten_giang_vien: 'ThS. Nguyễn Thu Hằng',
+        dayOfWeekOffset: 0,
+        tiet_bat_dau: 1,
+        so_tiet: 3
+      },
+      {
+        ma_mon: 'TMA408',
+        ten_mon: 'Thanh toán Quốc tế',
+        ma_lop: 'TMA408.2_LT',
+        ten_lop: 'K62.TCDN',
+        ma_phong: 'B205',
+        ten_giang_vien: 'PGS.TS Trần Thị Phương',
+        dayOfWeekOffset: 2,
+        tiet_bat_dau: 7,
+        so_tiet: 3
+      },
+      {
+        ma_mon: 'KTE306',
+        ten_mon: 'Kinh tế lượng',
+        ma_lop: 'KTE306.4_LT',
+        ten_lop: 'K62.KTQT',
+        ma_phong: 'A204',
+        ten_giang_vien: 'TS. Lê Hoàng Phúc',
+        dayOfWeekOffset: 3,
+        tiet_bat_dau: 4,
+        so_tiet: 3
+      },
+      {
+        ma_mon: 'MKT401',
+        ten_mon: 'Marketing Quốc tế',
+        ma_lop: 'MKT401.1_LT',
+        ten_lop: 'K62.KDQT',
+        ma_phong: 'B102',
+        ten_giang_vien: 'ThS. Phạm Thu Trang',
+        dayOfWeekOffset: 4,
+        tiet_bat_dau: 1,
+        so_tiet: 3
+      }
+    ],
+    2: [
+      {
+        ma_mon: 'TMA302',
+        ten_mon: 'Giao dịch Thương mại Quốc tế',
+        ma_lop: 'TMA302.1_LT',
+        ten_lop: 'K62.KDQT',
+        ma_phong: 'A305',
+        ten_giang_vien: 'TS. Nguyễn Minh Quân',
+        dayOfWeekOffset: 1,
+        tiet_bat_dau: 1,
+        so_tiet: 3
+      },
+      {
+        ma_mon: 'FIN305',
+        ten_mon: 'Tài chính Quốc tế',
+        ma_lop: 'FIN305.2_LT',
+        ten_lop: 'K62.TCDN',
+        ma_phong: 'B208',
+        ten_giang_vien: 'TS. Đặng Hoài Nam',
+        dayOfWeekOffset: 3,
+        tiet_bat_dau: 7,
+        so_tiet: 3
+      },
+      {
+        ma_mon: 'LOG311',
+        ten_mon: 'Quản trị Chuỗi cung ứng',
+        ma_lop: 'LOG311.3_LT',
+        ten_lop: 'K62.LOG',
+        ma_phong: 'A402',
+        ten_giang_vien: 'ThS. Võ Thị Bích Ngọc',
+        dayOfWeekOffset: 4,
+        tiet_bat_dau: 4,
+        so_tiet: 3
+      }
+    ],
+    3: [
+      {
+        ma_mon: 'LAW204',
+        ten_mon: 'Pháp luật Kinh doanh Quốc tế',
+        ma_lop: 'LAW204.1_HE',
+        ten_lop: 'K62.KDQT',
+        ma_phong: 'A105',
+        ten_giang_vien: 'TS. Hoàng Gia Bảo',
+        dayOfWeekOffset: 1,
+        tiet_bat_dau: 4,
+        so_tiet: 3
+      },
+      {
+        ma_mon: 'ESP342',
+        ten_mon: 'Tiếng Anh thương mại 2',
+        ma_lop: 'ESP342.2_HE',
+        ten_lop: 'K62.KDQT',
+        ma_phong: 'B304',
+        ten_giang_vien: 'ThS. Nguyễn Thu Hằng',
+        dayOfWeekOffset: 3,
+        tiet_bat_dau: 1,
+        so_tiet: 3
+      }
+    ]
+  };
+
+  const standardScheduleTemplate = courseSets[term] || courseSets[1];
+  const weeks = [];
+
+  for (let w = 0; w < totalWeeks; w++) {
     const weekStart = new Date(baseStart.getFullYear(), baseStart.getMonth(), baseStart.getDate() + w * 7);
     const weekEnd = new Date(baseStart.getFullYear(), baseStart.getMonth(), baseStart.getDate() + w * 7 + 6);
     const pad = (n) => String(n).padStart(2, '0');
@@ -311,7 +466,7 @@ export function generateDefaultFtuSchedule() {
       const classDateIso = `${classDate.getFullYear()}-${pad(classDate.getMonth() + 1)}-${pad(classDate.getDate())}T00:00:00`;
 
       weekClasses.push({
-        id_tkb: 100000 + w * 100 + idx,
+        id_tkb: codeNum * 1000 + w * 10 + idx,
         ma_mon: tpl.ma_mon,
         ten_mon: tpl.ten_mon,
         ma_lop: tpl.ma_lop,
@@ -327,17 +482,18 @@ export function generateDefaultFtuSchedule() {
     });
 
     // Add a makeup class in Week 2 and Week 5
-    if (w === 1 || w === 4) {
+    if ((w === 1 || w === 4) && standardScheduleTemplate[0]) {
+      const refCourse = standardScheduleTemplate[1] || standardScheduleTemplate[0];
       const makeupDate = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 5); // Saturday
       const makeupDateIso = `${makeupDate.getFullYear()}-${pad(makeupDate.getMonth() + 1)}-${pad(makeupDate.getDate())}T00:00:00`;
       weekClasses.push({
-        id_tkb: 200000 + w * 100,
-        ma_mon: 'TMA408',
-        ten_mon: 'Thanh toán Quốc tế (Dạy bù)',
-        ma_lop: 'TMA408.2_LT',
-        ten_lop: 'K62.TCDN',
-        ma_phong: 'B205',
-        ten_giang_vien: 'PGS.TS Trần Thị Phương',
+        id_tkb: codeNum * 2000 + w * 10,
+        ma_mon: refCourse.ma_mon,
+        ten_mon: `${refCourse.ten_mon} (Dạy bù)`,
+        ma_lop: refCourse.ma_lop,
+        ten_lop: refCourse.ten_lop,
+        ma_phong: refCourse.ma_phong,
+        ten_giang_vien: refCourse.ten_giang_vien,
         ngay_hoc: makeupDateIso,
         tiet_bat_dau: 7,
         so_tiet: 3,
@@ -358,7 +514,7 @@ export function generateDefaultFtuSchedule() {
 
   return {
     ds_tuan_tkb: weeks,
-    hoc_ky: 20261
+    hoc_ky: codeNum
   };
 }
 
@@ -389,19 +545,25 @@ export async function verifyTkbTuanAccess(token) {
       semesterName: semInfo.ten_hoc_ky,
       totalWeeks: weeks.length,
       totalClasses,
+      count: weeks.length,
       verifiedAt: new Date().toISOString()
     };
 
     if (typeof chrome !== 'undefined' && chrome?.storage?.local) {
       chrome.storage.local.set({
         portalVerification: verificationResult,
-        cachedSchedule: scheduleData
+        cachedSchedule: scheduleData,
+        semesterInfo: semInfo,
+        semesterList: semInfo.list || [],
+        currentPortalHocKy: semInfo.current_hoc_ky,
+        semesterSource: 'portal'
       });
     }
 
     return {
       ...verificationResult,
-      scheduleData
+      scheduleData,
+      semesterInfo: semInfo
     };
   } catch (err) {
     console.error('[verifyTkbTuanAccess Error]', err);

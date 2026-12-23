@@ -18,7 +18,12 @@
         <div class="brand-text">
           <h1 id="ui_top_title" class="brand-title">FTU Schedule Sync</h1>
           <div class="brand-subtitle">
-            <span id="active_semester_chip" class="chip chip-primary">HK 1 2026</span>
+            <button type="button" id="active_semester_chip" class="semester-switcher-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="semester_modal_overlay" title="Bấm để chuyển học kỳ">
+              <span id="active_semester_chip_label">HK 1 2026</span>
+              <svg class="semester-switcher-chevron" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
             <span id="header_portal_indicator" class="status-dot dot-gray" title="Portal Status"></span>
             <span id="header_google_indicator" class="status-dot dot-gray" title="Google Status"></span>
           </div>
@@ -557,6 +562,36 @@
         <span class="nav-label" id="nav_label_settings">Cài đặt</span>
       </button>
     </nav>
+
+    <!-- Centered Semester Switcher Modal -->
+    <div id="semester_modal_overlay" class="semester-modal-overlay" aria-hidden="true">
+      <div class="semester-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="ui_semester_modal_title">
+        <div class="semester-modal-header">
+          <div class="semester-modal-heading">
+            <h2 id="ui_semester_modal_title" class="semester-modal-title">Chọn học kỳ</h2>
+            <p id="semester_modal_subtitle" class="semester-modal-subtitle">Trích xuất từ API Cổng Đào Tạo (qldt)</p>
+          </div>
+          <div class="semester-modal-header-actions">
+            <button type="button" id="btn_refresh_semesters" class="semester-modal-icon-btn" title="Tải lại danh sách học kỳ từ API qldt" aria-label="Tải lại danh sách học kỳ">
+              <svg class="semester-refresh-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                <polyline points="21 3 21 9 15 9"/>
+              </svg>
+            </button>
+            <button type="button" id="btn_close_semester_modal" class="semester-modal-icon-btn" title="Đóng" aria-label="Đóng">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div id="semester_modal_status" class="semester-modal-status" style="display:none;"></div>
+        <div id="semester_modal_list" class="semester-modal-body">
+          <!-- Year-grouped semester list injected dynamically -->
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- SheetJS Dependency -->

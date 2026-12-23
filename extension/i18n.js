@@ -183,7 +183,23 @@ export const dict = {
     current_version: "Current Version",
     latest_version: "Latest Version",
     session_prefix: "Session",
-    semester_prefix: "Sem"
+    semester_prefix: "Sem",
+
+    // Semester Switcher Popup
+    semester_modal_title: "Select Semester",
+    semester_modal_source_portal: "Extracted from FTU Portal (qldt)",
+    semester_modal_source_fallback: "Sample semesters · Connect FTU Portal for live list",
+    semester_modal_loading: "Loading semesters from FTU Portal...",
+    semester_modal_empty: "No semesters found from FTU Portal.",
+    semester_modal_error: "Unable to load semester list",
+    semester_modal_retry: "Try Again",
+    semester_modal_refresh_title: "Refresh semester list from Portal",
+    semester_modal_close_label: "Close",
+    semester_switcher_tooltip: "Click to switch semester",
+    semester_current_tag: "Current",
+    semester_count_one: "semester",
+    semester_count_other: "semesters",
+    semester_switching: "Loading timetable..."
   },
 
   vi: {
@@ -370,7 +386,23 @@ export const dict = {
     current_version: "Phiên bản hiện tại",
     latest_version: "Phiên bản mới nhất",
     session_prefix: "Ca",
-    semester_prefix: "HK"
+    semester_prefix: "HK",
+
+    // Semester Switcher Popup
+    semester_modal_title: "Chọn học kỳ",
+    semester_modal_source_portal: "Trích xuất từ API Cổng Đào Tạo (qldt)",
+    semester_modal_source_fallback: "Danh sách mẫu · Kết nối Cổng FTU để tải học kỳ thực",
+    semester_modal_loading: "Đang tải danh sách học kỳ từ qldt...",
+    semester_modal_empty: "Không tìm thấy học kỳ nào từ Cổng Đào Tạo.",
+    semester_modal_error: "Không thể tải danh sách học kỳ",
+    semester_modal_retry: "Thử lại",
+    semester_modal_refresh_title: "Tải lại danh sách học kỳ từ API qldt",
+    semester_modal_close_label: "Đóng",
+    semester_switcher_tooltip: "Bấm để chuyển học kỳ",
+    semester_current_tag: "Hiện tại",
+    semester_count_one: "học kỳ",
+    semester_count_other: "học kỳ",
+    semester_switching: "Đang tải lịch học..."
   }
 };
 

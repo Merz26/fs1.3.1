@@ -78,6 +78,160 @@ export function formatSemester(raw, lang = 'vi') {
 }
 
 /**
+ * Extracts normalized academic year and term metadata from a qldt semester object.
+ * Handles typical PSC Edusoft / FTU payloads like:
+ *   { hoc_ky: 20261, ten_hoc_ky: "Học kỳ 1 - Năm học 2026 - 2027", ngay_bat_dau_hk: "07/09/2026", ngay_ket_thuc_hk: "24/01/2027" }
+ *
+ * @param {object} item - Raw semester object from ds_hoc_ky
+ * @param {string} lang - 'vi' or 'en'
+ */
+export function parseSemesterMeta(item, lang = 'vi') {
+  const isEn = lang === 'en';
+  const rawCode = String(item?.hoc_ky ?? item?.ma_hoc_ky ?? '').trim();
+  const rawName = String(item?.ten_hoc_ky || '').trim();
+  const rawYearField = String(item?.nam_hoc || '').trim();
+
+  let startYear = null;
+  let endYear = null;
+  let termNum = null;
+
+  // 1. Academic year range from nam_hoc or ten_hoc_ky (e.g. "2025 - 2026" or "2025-2026")
+  const rangeSource = rawYearField || rawName;
+  const rangeMatch = rangeSource.match(/(20\d{2})\s*[-–/]\s*(20\d{2})/);
+  if (rangeMatch) {
+    startYear = Number(rangeMatch[1]);
+    endYear = Number(rangeMatch[2]);
+  }
+
+  // 2. 5-digit semester code e.g. 20261 -> year 2026, term 1
+  const codeMatch = rawCode.match(/^(20\d{2})([1-9])$/);
+  if (codeMatch) {
+    if (!startYear) {
+      startYear = Number(codeMatch[1]);
+      endYear = startYear + 1;
+    }
+    termNum = Number(codeMatch[2]);
+  }
+
+  // 3. Extract term number from ten_hoc_ky if not already found
+  if (!termNum && rawName) {
+    const termTextMatch = rawName.match(/(?:Học\s*kỳ|Semester|Sem|HK)\s*(\d+)/i);
+    if (termTextMatch) {
+      termNum = Number(termTextMatch[1]);
+    } else if (/hè|summer/i.test(rawName)) {
+      termNum = 3;
+    }
+  }
+
+  // 4. Fallback single 4-digit year from name or start date
+  if (!startYear) {
+    const singleYearMatch = `${rawName} ${item?.ngay_bat_dau_hk || ''}`.match(/\b(20\d{2})\b/);
+    if (singleYearMatch) {
+      startYear = Number(singleYearMatch[1]);
+      endYear = startYear + 1;
+    }
+  }
+
+  const academicYearKey = startYear ? `${startYear}-${endYear}` : 'other';
+  const academicYearLabel = startYear
+    ? (isEn ? `Academic Year ${startYear} - ${endYear}` : `Năm học ${startYear} - ${endYear}`)
+    : (isEn ? 'Other Semesters' : 'Học kỳ khác');
+
+  // Build concise term label without repeating the academic year
+  const isSummer = /hè|summer/i.test(rawName) || termNum === 3;
+  let termLabel = '';
+  if (isEn) {
+    if (termNum === 3 && isSummer) {
+      termLabel = 'Semester 3 (Summer)';
+    } else if (termNum) {
+      termLabel = `Semester ${termNum}`;
+    } else {
+      termLabel = rawName || formatSemester(item, 'en');
+    }
+  } else {
+    if (rawName) {
+      // Strip redundant academic year suffix so list rows stay scannable under the year header
+      const stripped = rawName
+        .replace(/[-–]?\s*Năm\s*học\s*20\d{2}\s*[-–/]\s*20\d{2}/i, '')
+        .replace(/\(\s*20\d{2}\s*[-–/]\s*20\d{2}\s*\)/i, '')
+        .replace(/[-–]\s*$/, '')
+        .trim();
+      termLabel = stripped || (termNum ? `Học kỳ ${termNum}` : rawName);
+    } else if (termNum === 3) {
+      termLabel = 'Học kỳ 3 (Hè)';
+    } else if (termNum) {
+      termLabel = `Học kỳ ${termNum}`;
+    } else {
+      termLabel = formatSemester(item, 'vi');
+    }
+  }
+
+  const startDate = String(item?.ngay_bat_dau_hk || '').split('T')[0].trim();
+  const endDate = String(item?.ngay_ket_thuc_hk || '').split('T')[0].trim();
+  const dateRange = startDate && endDate ? `${startDate} - ${endDate}` : '';
+
+  return {
+    hoc_ky: item?.hoc_ky ?? item?.ma_hoc_ky,
+    raw: item,
+    startYear: startYear || 0,
+    endYear: endYear || 0,
+    termNum: termNum || 99,
+    academicYearKey,
+    academicYearLabel,
+    termLabel,
+    shortLabel: formatSemester(item, lang),
+    dateRange
+  };
+}
+
+/**
+ * Groups an array of qldt semesters by academic year (newest year first,
+ * semesters within each year ordered 1 -> 2 -> 3).
+ *
+ * @param {Array<object>} semesterList
+ * @param {string} lang - 'vi' or 'en'
+ * @returns {Array<{ key: string, label: string, startYear: number, items: Array<object> }>}
+ */
+export function groupSemestersByYear(semesterList = [], lang = 'vi') {
+  if (!Array.isArray(semesterList) || semesterList.length === 0) return [];
+
+  const seen = new Set();
+  const groupsMap = new Map();
+
+  semesterList.forEach(item => {
+    if (!item) return;
+    const codeKey = String(item.hoc_ky ?? item.ma_hoc_ky ?? '').trim();
+    if (!codeKey || seen.has(codeKey)) return;
+    seen.add(codeKey);
+
+    const meta = parseSemesterMeta(item, lang);
+    if (!groupsMap.has(meta.academicYearKey)) {
+      groupsMap.set(meta.academicYearKey, {
+        key: meta.academicYearKey,
+        label: meta.academicYearLabel,
+        startYear: meta.startYear,
+        items: []
+      });
+    }
+    groupsMap.get(meta.academicYearKey).items.push(meta);
+  });
+
+  const groups = Array.from(groupsMap.values());
+  // Sort academic years descending (most recent year first)
+  groups.sort((a, b) => b.startYear - a.startYear);
+
+  // Sort semesters within each year ascending (HK 1, HK 2, HK 3)
+  groups.forEach(group => {
+    group.items.sort((a, b) => {
+      if (a.termNum !== b.termNum) return a.termNum - b.termNum;
+      return String(a.hoc_ky).localeCompare(String(b.hoc_ky));
+    });
+  });
+
+  return groups;
+}
+
+/**
  * Normalizes and truncates room strings.
  * Isolates and highlights the room number (alphanumeric suffix).
  * Examples:

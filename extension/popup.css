@@ -1529,3 +1529,381 @@ input[type="checkbox"] {
   min-width: 0;
 }
 .flex-1 { flex: 1; }
+
+/* ========================================================================= */
+/* Semester Switcher Trigger & Centered Modal Popup                          */
+/* ========================================================================= */
+.semester-switcher-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(220, 38, 38, 0.24);
+  background-color: var(--primary-light);
+  color: var(--primary-text);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.semester-switcher-btn:hover {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.semester-switcher-btn:active {
+  transform: scale(0.97);
+}
+
+.semester-switcher-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.semester-switcher-chevron {
+  flex-shrink: 0;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.semester-switcher-btn[aria-expanded="true"] .semester-switcher-chevron {
+  transform: rotate(180deg);
+}
+
+.semester-modal-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background-color: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.theme-dark .semester-modal-overlay {
+  background-color: rgba(0, 0, 0, 0.66);
+}
+
+.semester-modal-overlay.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.semester-modal-dialog {
+  width: 100%;
+  max-width: 336px;
+  max-height: 82%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.32), 0 4px 12px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+  transform: scale(0.95) translateY(8px);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.theme-dark .semester-modal-dialog {
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.semester-modal-overlay.open .semester-modal-dialog {
+  transform: scale(1) translateY(0);
+}
+
+.semester-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px 12px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.semester-modal-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.semester-modal-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.semester-modal-subtitle {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.semester-modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.semester-modal-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, color 0.15s ease-out, border-color 0.15s ease-out;
+}
+
+.semester-modal-icon-btn:hover {
+  background-color: var(--primary-light);
+  border-color: rgba(220, 38, 38, 0.22);
+  color: var(--primary);
+}
+
+.semester-modal-icon-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.semester-modal-icon-btn.is-loading .semester-refresh-icon {
+  animation: spin 0.75s linear infinite;
+}
+
+.semester-modal-status {
+  padding: 8px 16px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--primary-text);
+  background-color: var(--primary-light);
+  border-bottom: 1px solid rgba(220, 38, 38, 0.16);
+  flex-shrink: 0;
+}
+
+.semester-modal-status.is-error {
+  color: var(--danger-text);
+  background-color: var(--danger-light);
+}
+
+.semester-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.semester-modal-body::-webkit-scrollbar {
+  width: 5px;
+}
+
+.semester-modal-body::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 4px;
+}
+
+.semester-year-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.semester-year-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.semester-year-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.semester-year-count {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.semester-year-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.semester-item-btn {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  text-align: left;
+  font-family: inherit;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: background-color 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.semester-item-btn:hover:not(:disabled) {
+  background-color: var(--bg-surface-raised);
+  border-color: var(--border-subtle);
+}
+
+.semester-item-btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.semester-item-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.semester-item-btn.is-selected {
+  background-color: var(--primary-light);
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+body.theme-dark .semester-item-btn.is-selected {
+  border-color: rgba(248, 113, 113, 0.42);
+}
+
+.semester-item-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.semester-item-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.semester-item-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.semester-item-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.semester-item-btn.is-selected .semester-item-title {
+  color: var(--primary-text);
+  font-weight: 700;
+}
+
+.semester-item-current {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.semester-item-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.semester-item-check {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.semester-item-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border-subtle);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.semester-modal-empty {
+  padding: 24px 12px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .semester-switcher-btn,
+  .semester-switcher-chevron,
+  .semester-modal-overlay,
+  .semester-modal-dialog,
+  .semester-modal-icon-btn,
+  .semester-item-btn {
+    transition: none;
+  }
+  .semester-modal-icon-btn.is-loading .semester-refresh-icon,
+  .semester-item-spinner {
+    animation: none;
+  }
+}
+
